@@ -1,0 +1,16 @@
+# ROS 1 data-collection tools of PBACalib (ros_ws/src/livox_cam_tools).
+# The code uses the OpenCV 3 legacy C header imgcodecs_c.h (CV_IMWRITE_JPEG_QUALITY),
+# removed in OpenCV 4 (Noetic), so ROS Melodic / Ubuntu 18.04 (OpenCV 3.2, PCL 1.8) is used.
+# Build:  docker build -f docker/Dockerfile.ros -t osrr/chenfeiyi__pbacalib:ros --progress=plain .
+# Check:  docker run --rm --name osrr_pbacalib_ros osrr/chenfeiyi__pbacalib:ros
+#         (lists the built executables and prints their cmdline help; ROS master port 11426)
+FROM ros:melodic-ros-base-bionic
+SHELL ["/bin/bash", "-c"]
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ros-melodic-cv-bridge ros-melodic-image-transport ros-melodic-pcl-ros \
+      ros-melodic-sensor-msgs ros-melodic-rosbag && rm -rf /var/lib/apt/lists/*
+COPY ros_ws /ws
+RUN source /opt/ros/melodic/setup.bash && cd /ws && catkin_make -DCMAKE_BUILD_TYPE=Release
+COPY docker/ros_check.sh /ros_check.sh
+ENV ROS_MASTER_URI=http://localhost:11426
+CMD ["bash", "/ros_check.sh"]
